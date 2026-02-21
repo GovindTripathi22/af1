@@ -29,8 +29,8 @@ export default function ProductClient({ product }: { product: any }) {
     const [isReserving, setIsReserving] = useState(false);
     const [hasReserved, setHasReserved] = useState(false);
     const [activeTab, setActiveTab] = useState("description");
-    const [sizeType, setSizeType] = useState("Adults");
-    const [selectedSize, setSelectedSize] = useState("M");
+    const [sizeType, setSizeType] = useState(product?.defaultKids ? "Kids" : "Adults");
+    const [selectedSize, setSelectedSize] = useState(product?.defaultKids ? "3-4Y" : "M");
     const [quantity, setQuantity] = useState(1);
     const [addedToCart, setAddedToCart] = useState(false);
 

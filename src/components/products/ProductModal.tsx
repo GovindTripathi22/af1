@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Minus, Plus, ShoppingBag, CreditCard } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useCart } from "@/contexts/CartContext";
 
 interface Product {
@@ -12,6 +12,7 @@ interface Product {
     price: string | number;
     image?: string;
     category: string;
+    defaultKids?: boolean;
 }
 
 interface ProductModalProps {
@@ -26,6 +27,20 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
     const [quantity, setQuantity] = useState(1);
     const [isAdded, setIsAdded] = useState(false);
     const { addToCart } = useCart();
+
+    // Reset sizes when a new product is opened
+    useEffect(() => {
+        if (product) {
+            if (product.defaultKids) {
+                setSizeType("Kids");
+                setSize("3-4Y");
+            } else {
+                setSizeType("Adults");
+                setSize("M");
+            }
+            setQuantity(1);
+        }
+    }, [product]);
 
     if (!product) return null;
 
