@@ -52,8 +52,8 @@ export default function CollectionPage({
     const tagline = TAGLINE_MAP[slug] || "AF GEAR";
 
     const { scrollY } = useScroll();
-    const fillHeight = useTransform(scrollY, [0, 300], ["0%", "100%"]);
     const parallaxY = useTransform(scrollY, [0, 1000], ["0%", "30%"]);
+    const titleGlow = useTransform(scrollY, [0, 200], [0.3, 0.6]);
 
     if (!collection) {
         return (
@@ -86,83 +86,109 @@ export default function CollectionPage({
                 </motion.div>
 
                 {/* Kinetic Hero */}
-                <section className="relative pt-32 pb-20 px-4 md:px-8 min-h-[60vh] flex flex-col justify-center items-center z-10">
+                <section className="relative pt-32 pb-20 px-4 md:px-8 min-h-[55vh] flex flex-col justify-center items-center z-10">
                     <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent pointer-events-none" />
+                    <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-primary/5 blur-[120px] rounded-full pointer-events-none" />
 
                     <Link
                         href="/#shop"
-                        className="absolute top-24 left-4 md:left-8 inline-flex items-center gap-2 text-muted hover:text-white text-xs font-bold uppercase tracking-widest mb-8 transition-colors z-20 backdrop-blur-md bg-white/5 px-4 py-2 rounded-full border border-white/10"
+                        className="absolute top-24 left-4 md:left-8 inline-flex items-center gap-2 text-muted hover:text-white text-xs font-bold uppercase tracking-widest transition-colors z-20 backdrop-blur-md bg-white/5 px-4 py-2 rounded-full border border-white/10"
                     >
                         <ArrowLeft className="w-4 h-4" />
                         Back to Shop
                     </Link>
 
-                    {/* Kinetic Text Area */}
                     <div className="relative w-full max-w-[1600px] mx-auto flex flex-col items-center">
                         {crest ? (
                             <motion.img
                                 src={crest}
                                 alt=""
-                                className="w-20 h-20 md:w-32 md:h-32 object-contain mb-8 filter drop-shadow-[0_0_20px_rgba(255,255,255,0.2)]"
+                                className="w-20 h-20 md:w-28 md:h-28 object-contain mb-6 filter drop-shadow-[0_0_20px_rgba(255,255,255,0.15)]"
                                 initial={{ opacity: 0, scale: 0.5, rotateY: 180 }}
                                 animate={{ opacity: 1, scale: 1, rotateY: 0 }}
                                 transition={{ type: "spring", stiffness: 100, damping: 20 }}
                             />
                         ) : (
-                            <div className="h-20" />
+                            <div className="h-16" />
                         )}
 
-                        <div className="relative inline-block text-center select-none group">
-                            {/* Outline Text (Base) */}
-                            <h1 className="text-6xl md:text-8xl lg:text-[10rem] font-display font-black uppercase leading-[0.85] text-transparent transition-all duration-500" style={{ WebkitTextStroke: "2px rgba(255,255,255,0.15)" }}>
+                        {/* Title - Fully Visible */}
+                        <motion.h1
+                            initial={{ opacity: 0, y: 30 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.8, ease: [0.25, 0.1, 0.25, 1] }}
+                            className="text-6xl md:text-8xl lg:text-[10rem] font-display font-black uppercase leading-[0.85] text-center"
+                        >
+                            <span className="text-primary drop-shadow-[0_0_60px_rgba(74,222,128,0.3)]">
+                                {collection.title}
+                            </span>
+                        </motion.h1>
+
+                        {/* Subtle outline echo behind */}
+                        <motion.div
+                            style={{ opacity: titleGlow }}
+                            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none"
+                        >
+                            <h1
+                                className="text-7xl md:text-9xl lg:text-[12rem] font-display font-black uppercase leading-[0.85] text-transparent opacity-[0.04] blur-[1px]"
+                                style={{ WebkitTextStroke: "2px rgba(255,255,255,0.3)" }}
+                            >
                                 {collection.title}
                             </h1>
+                        </motion.div>
 
-                            {/* Filled Text (Liquid Reveal based on scroll) */}
-                            <motion.div
-                                className="absolute bottom-0 left-0 w-full overflow-hidden flex justify-center"
-                                style={{ height: fillHeight }}
-                            >
-                                <h1 className="absolute bottom-0 text-6xl md:text-8xl lg:text-[10rem] font-display font-black uppercase leading-[0.85] text-primary whitespace-nowrap drop-shadow-[0_0_40px_rgba(74,222,128,0.3)]">
-                                    {collection.title}
-                                </h1>
-                            </motion.div>
-                        </div>
-
-                        <p className="text-muted text-xl md:text-2xl mt-8 max-w-2xl text-center font-medium leading-relaxed">
+                        <motion.p
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ delay: 0.3, duration: 0.6 }}
+                            className="text-muted text-lg md:text-2xl mt-6 max-w-2xl text-center font-medium leading-relaxed"
+                        >
                             {collection.subtitle}
-                        </p>
-                    </div>
-                </section>
+                        </motion.p>
 
-                {/* Product Grid - Bento Layout */}
-                <section className="relative px-4 md:px-8 pb-32 z-10 mt-12">
-                    <div className="max-w-[1600px] mx-auto bg-black/40 backdrop-blur-2xl border border-white/5 rounded-[2.5rem] p-6 md:p-12 shadow-2xl">
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12 border-b border-white/10 pb-8">
-                            <h3 className="text-3xl font-display font-black text-white uppercase tracking-wider">The Collection</h3>
-                            <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary bg-primary/10 px-5 py-2.5 rounded-full border border-primary/20 whitespace-nowrap w-fit">
+                        <motion.div
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.5, duration: 0.4 }}
+                            className="mt-6"
+                        >
+                            <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary bg-primary/10 px-5 py-2.5 rounded-full border border-primary/20">
                                 <ShoppingBag className="w-4 h-4 inline mr-2 -translate-y-0.5" />
                                 {collection.products.length} Exclusive Items
                             </span>
-                        </div>
+                        </motion.div>
+                    </div>
+                </section>
 
+                {/* Product Grid - Magazine Bento */}
+                <section className="relative px-4 md:px-8 pb-32 z-10">
+                    <div className="max-w-[1600px] mx-auto">
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             transition={{ duration: 0.6, delay: 0.2 }}
-                            className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8 auto-rows-auto"
+                            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5"
                         >
                             {collection.products.map((product, i) => {
-                                // Make the first product span 2 columns and 2 rows for the Bento effect
                                 const isHero = i === 0;
+                                const isAccent = i === 3 || i === 6;
+                                const spanClass = isHero
+                                    ? "col-span-2 row-span-2"
+                                    : isAccent
+                                        ? "md:col-span-2 lg:col-span-1"
+                                        : "";
                                 return (
                                     <motion.div
                                         key={product.id}
-                                        initial={{ opacity: 0, y: 40 }}
-                                        whileInView={{ opacity: 1, y: 0 }}
-                                        viewport={{ once: true, amount: 0.1 }}
-                                        transition={{ delay: 0.05 * i, duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }}
-                                        className={isHero ? "col-span-2 row-span-2" : "col-span-1 lg:col-span-1"}
+                                        initial={{ opacity: 0, y: 30, scale: 0.97 }}
+                                        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                                        viewport={{ once: true, amount: 0.05 }}
+                                        transition={{
+                                            delay: 0.06 * i,
+                                            duration: 0.5,
+                                            ease: [0.25, 0.1, 0.25, 1],
+                                        }}
+                                        className={`${spanClass} group/card relative`}
                                     >
                                         <ProductCard
                                             id={product.id}
