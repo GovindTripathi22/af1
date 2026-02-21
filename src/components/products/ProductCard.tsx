@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Eye } from "lucide-react";
+import { AnimatedButton } from "@/components/ui/AnimatedButton";
 
 interface ProductProps {
     id: string | number;
@@ -125,34 +126,32 @@ export function ProductCard({ id, title, price, image, category, imageStyle, onQ
                 {/* Quick View + View Details Buttons */}
                 <div className="absolute inset-x-0 bottom-0 p-4 translate-y-[120%] group-hover:translate-y-0 transition-transform duration-[600ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] bg-gradient-to-t from-black/98 via-black/80 to-transparent pt-12 z-40">
                     <div className="flex flex-col gap-2">
-                        <button
-                            onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
+                        <AnimatedButton
+                            onClick={() => {
                                 if (isComingSoon) {
                                     window.location.href = productHref;
                                 } else {
                                     onQuickAdd?.();
                                 }
                             }}
-                            className={`w-full font-bold text-xs uppercase tracking-widest py-3 rounded-sm transition-all duration-300 flex items-center justify-center gap-2 ${isComingSoon
-                                ? "bg-white text-black hover:bg-white/90"
-                                : "bg-primary text-black hover:bg-white hover:shadow-[0_0_20px_rgba(255,255,255,0.3)]"
-                                }`}
+                            variant={isComingSoon ? "secondary" : "primary"}
+                            animation="gloss"
+                            className="w-full !py-3 !px-4 text-xs flex justify-center items-center gap-2"
                         >
                             <Eye className="w-4 h-4" />
                             {isComingSoon ? "Register Interest" : "Quick View"}
-                        </button>
+                        </AnimatedButton>
 
                         {!isComingSoon && (
-                            <Link
+                            <AnimatedButton
                                 href={productHref}
-                                onClick={(e) => e.stopPropagation()}
-                                className="w-full font-bold text-xs uppercase tracking-widest py-3 rounded-sm transition-all duration-300 bg-white/10 text-white hover:bg-white/20 text-center flex items-center justify-center gap-2 backdrop-blur-sm border border-white/10"
+                                variant="outline"
+                                animation="magnetic"
+                                className="w-full !py-3 !px-4 text-xs flex justify-center items-center gap-2 backdrop-blur-sm bg-black/40"
                             >
                                 View Details
                                 <ArrowRight className="w-3.5 h-3.5" />
-                            </Link>
+                            </AnimatedButton>
                         )}
                     </div>
                 </div>

@@ -3,7 +3,19 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { SPORTS } from "@/lib/kit-builder-config";
-import { ArrowRight, Palette, Layers, Shirt } from "lucide-react";
+import { ArrowRight, Palette, Layers, Shirt, Shield, Trophy, Activity, Target, Flame, Zap } from "lucide-react";
+
+export const getSportIcon = (id: string, className: string) => {
+    switch (id) {
+        case "field-sports": return <Shield className={className} />;
+        case "lgfa-camogie": return <Activity className={className} />;
+        case "soccer": return <Target className={className} />;
+        case "rugby": return <Trophy className={className} />;
+        case "basketball": return <Flame className={className} />;
+        case "athletics": return <Zap className={className} />;
+        default: return <Shirt className={className} />;
+    }
+};
 
 export function KitBuilderSection() {
     return (
@@ -43,11 +55,22 @@ export function KitBuilderSection() {
                         >
                             <Link
                                 href={`/kit-builder/${sport.id}`}
-                                className="block group bg-white/5 border border-white/10 rounded-xl p-4 md:p-5 text-center hover:border-primary/40 hover:bg-primary/5 transition-all duration-300"
+                                className="block relative group bg-white/5 border border-white/10 rounded-xl p-4 md:p-5 text-center transition-all duration-300 overflow-hidden hover:border-primary/40"
                             >
-                                <span className="text-3xl md:text-4xl block mb-2 group-hover:scale-110 transition-transform">{sport.emoji}</span>
-                                <p className="text-white font-bold text-xs md:text-sm uppercase tracking-wide group-hover:text-primary transition-colors">{sport.name}</p>
-                                <p className="text-muted text-[10px] mt-1">{sport.garments.length} items</p>
+                                {/* Glowing Hover Background */}
+                                <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+
+                                <div className="relative z-10 flex flex-col items-center">
+                                    <motion.div
+                                        className="mb-3 text-white/70 group-hover:text-primary transition-colors duration-300 drop-shadow-[0_0_15px_rgba(255,255,255,0.05)] group-hover:drop-shadow-[0_0_15px_rgba(102,187,106,0.4)]"
+                                        whileHover={{ scale: 1.1, rotate: [0, -5, 5, 0] }}
+                                        transition={{ duration: 0.3 }}
+                                    >
+                                        {getSportIcon(sport.id, "w-9 h-9 md:w-11 md:h-11")}
+                                    </motion.div>
+                                    <p className="text-white font-bold text-xs md:text-sm uppercase tracking-wide group-hover:text-primary transition-colors">{sport.name}</p>
+                                    <p className="text-muted text-[10px] mt-1">{sport.garments.length} items</p>
+                                </div>
                             </Link>
                         </motion.div>
                     ))}

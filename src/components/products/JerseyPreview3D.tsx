@@ -2,71 +2,138 @@
 
 import { useRef, useEffect, useMemo, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useGLTF, Environment, OrbitControls, ContactShadows, Decal } from "@react-three/drei";
+import { useGLTF, Environment, OrbitControls, ContactShadows } from "@react-three/drei";
 import * as THREE from "three";
 
-// Preload the model
 useGLTF.preload("/assets/tshirt-model.glb");
 
-// Helper to load base64 image as texture
-function useBase64Texture(base64: string | null | undefined) {
-    const [texture, setTexture] = useState<THREE.Texture | null>(null);
+// Model bounds: X(-0.2138, 0.2138), Y(-0.5, 0.5), Z(-0.4968, 0.4968)
+// X axis = front(+) / back(-), Y axis = up(+) / down(-), Z axis = left(+) / right(-)
 
-    useEffect(() => {
-        if (!base64) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setTexture(null);
-            return;
-        }
-        const img = new Image();
-        img.src = base64;
-        img.onload = () => {
-            const tex = new THREE.Texture(img);
-            tex.colorSpace = THREE.SRGBColorSpace;
-            tex.needsUpdate = true;
-            setTexture(tex);
-        };
-    }, [base64]);
+function classifyVertex(x: number, y: number, z: number, nx: number, ny: number, nz: number): string {
+    const absZ = Math.abs(z);
+    const absX = Math.abs(x);
 
-    return texture;
+    // ── COLLAR ── Top of neckline opening (Y > 0.40, within neck radius)
+    // The collar is a narrow band at the very top of the shirt
+    const neckRadius = Math.sqrt(x * x + z * z);
+    if (y > 0.40 && neckRadius < 0.16) return "collar";
+
+    // ── NECK BINDING ── Just below collar, inner ring (Y > 0.35, tight radius)
+    if (y > 0.35 && neckRadius < 0.13) return "neckBinding";
+
+    // ── KNITTED TUBE: BOTTOM HEM ── Very bottom of the torso
+    if (y < -0.42) return "knittedTube";
+
+    // ── KNITTED TUBE: SLEEVE CUFFS ── Outer sleeve ends (far out + below shoulder)
+    // Cuffs are at the end of sleeves, far on Z axis and relatively low
+    if (absZ > 0.40 && y < 0.05) return "knittedTube";
+
+    // ── SLEEVES ── Arms extend far on Z axis
+    // Upper sleeve area (shoulder to cuff) — wider threshold at top, narrower at bottom
+    const sleeveThreshold = 0.20 + (y + 0.1) * 0.15; // Dynamic threshold: wider at top
+    if (absZ > Math.max(0.22, sleeveThreshold)) return "sleeves";
+
+    // ── SHOULDER AREA ── Top + wide = sleeve territory
+    if (y > 0.25 && absZ > 0.15) return "sleeves";
+
+    // ── BACK PIECE ── Uses normal direction for accurate front/back split
+    // Normals pointing backward (negative X) indicate back surface
+    if (nx < -0.3) return "backPiece";
+    // Position-based fallback for vertices near the side seam
+    if (x < -0.08 && absZ < 0.22) return "backPiece";
+
+    // ── FRONT PIECE ── Everything remaining
+    return "frontPiece";
 }
 
-// Helper to create a texture from text
-function createTextTexture(text: string, font: string, color: string, width = 512, height = 256) {
-    if (typeof document === "undefined") return null;
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (ctx) {
-        ctx.fillStyle = "transparent";
-        ctx.fillRect(0, 0, width, height);
-        ctx.font = font;
-        ctx.fillStyle = color;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(text, width / 2, height / 2);
+// Apply a pattern effect to a zone color based on vertex position
+// Returns the modified color hex string
+function applyPattern(
+    pattern: string,
+    baseHex: string,
+    secondaryHex: string,
+    x: number, y: number, z: number,
+    zone: string
+): string {
+    // Patterns only apply to body zones (front, back, sleeves), not to collar/binding/hem
+    const isBodyZone = ["frontPiece", "backPiece", "sleeves"].includes(zone);
+    if (!isBodyZone || pattern === "solid") return baseHex;
+
+    const tempA = new THREE.Color(baseHex);
+    const tempB = new THREE.Color(secondaryHex);
+
+    switch (pattern) {
+        case "hoops": {
+            // Horizontal bands based on Y position
+            const band = Math.floor((y + 0.5) * 8); // 8 bands across height
+            return band % 2 === 0 ? baseHex : secondaryHex;
+        }
+        case "stripes": {
+            // Vertical stripes based on Z position
+            const stripe = Math.floor((z + 0.5) * 6); // 6 stripes across width
+            return stripe % 2 === 0 ? baseHex : secondaryHex;
+        }
+        case "half-half": {
+            // Split down the middle on Z axis
+            return z > 0 ? baseHex : secondaryHex;
+        }
+        case "gradient": {
+            // Smooth vertical gradient from top to bottom
+            const t = (y + 0.5); // 0 at bottom, 1 at top
+            tempA.lerp(tempB, 1 - t);
+            return "#" + tempA.getHexString();
+        }
+        case "chevron": {
+            // V-shaped pattern based on Y and Z
+            const v = y + Math.abs(z) * 0.8;
+            const chevBand = Math.floor((v + 0.5) * 6);
+            return chevBand % 2 === 0 ? baseHex : secondaryHex;
+        }
+        case "camo": {
+            // Digital camo: pseudo-random blocks based on position
+            const bx = Math.floor((x + 0.5) * 10);
+            const by = Math.floor((y + 0.5) * 10);
+            const bz = Math.floor((z + 0.5) * 10);
+            const hash = ((bx * 73 + by * 37 + bz * 53) % 7);
+            if (hash < 3) return baseHex;
+            if (hash < 5) return secondaryHex;
+            // Third shade — blend
+            tempA.lerp(tempB, 0.5);
+            return "#" + tempA.getHexString();
+        }
+        case "block": {
+            // Large colour block panels — top vs bottom
+            return y > 0 ? baseHex : secondaryHex;
+        }
+        default:
+            return baseHex;
     }
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.anisotropy = 16;
-    return texture;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function Model({ zoneColors, customizations }: { zoneColors: Record<string, string>, customizations: any }) {
+function Model({ zoneColors, pattern = "solid" }: { zoneColors: Record<string, string>; pattern?: string }) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { nodes, materials } = useGLTF("/assets/tshirt-model.glb") as any;
     const group = useRef<THREE.Group>(null);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const meshRef = useRef<THREE.Mesh>(null as any);
+    const meshRef = useRef<THREE.Mesh>(null);
 
-    // Zone colors with fallbacks
-    const bodyColor = zoneColors.body || "#ffffff";
-    const sleevesColor = zoneColors.sleeves || bodyColor;
-    const shouldersColor = zoneColors.shoulders || bodyColor;
-    const collarColor = zoneColors.collar || bodyColor;
-    const sidePanelsColor = zoneColors.sidePanels || bodyColor;
-    const cuffsColor = zoneColors.cuffs || sleevesColor;
+    // Zone Colors
+    const frontPieceColor = zoneColors.frontPiece || zoneColors.body || "#ffffff";
+    const backPieceColor = zoneColors.backPiece || frontPieceColor;
+    const sleevesColor = zoneColors.sleeves || frontPieceColor;
+    const collarColor = zoneColors.collar || frontPieceColor;
+    const neckBindingColor = zoneColors.neckBinding || collarColor;
+    const knittedTubeColor = zoneColors.knittedTube || zoneColors.cuffs || sleevesColor;
+
+    const zoneColorMap: Record<string, string> = useMemo(() => ({
+        frontPiece: frontPieceColor,
+        backPiece: backPieceColor,
+        sleeves: sleevesColor,
+        collar: collarColor,
+        neckBinding: neckBindingColor,
+        knittedTube: knittedTubeColor,
+    }), [frontPieceColor, backPieceColor, sleevesColor, collarColor, neckBindingColor, knittedTubeColor]);
 
     // Find the main mesh
     const mainMesh = useMemo(() => {
@@ -74,59 +141,129 @@ function Model({ zoneColors, customizations }: { zoneColors: Record<string, stri
         return Object.values(nodes).find((n: any) => n.isMesh) as THREE.Mesh;
     }, [nodes]);
 
-    // Apply body color to materials when zoneColors change
-    useEffect(() => {
-        if (!materials) return;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        Object.values(materials).forEach((material: any) => {
-            if (material.color) {
-                material.color.set(bodyColor);
-                material.roughness = 0.8;
-                material.metalness = 0.1;
-                material.needsUpdate = true;
+    // Build a clean geometry with vertex colors
+    const coloredGeometry = useMemo(() => {
+        if (!mainMesh) return null;
+        const srcGeo = mainMesh.geometry;
+        const geo = new THREE.BufferGeometry();
+
+        // Extract position data — handle both standard and interleaved attributes
+        const srcPos = srcGeo.getAttribute("position");
+        if (!srcPos) return null;
+
+        const vertexCount = srcPos.count;
+        const posArr = new Float32Array(vertexCount * 3);
+
+        // Safe extraction that works with ANY attribute type
+        for (let i = 0; i < vertexCount; i++) {
+            posArr[i * 3] = srcPos.getX(i);
+            posArr[i * 3 + 1] = srcPos.getY(i);
+            posArr[i * 3 + 2] = srcPos.getZ(i);
+        }
+        geo.setAttribute("position", new THREE.BufferAttribute(posArr, 3));
+
+        // Extract normals
+        const srcNorm = srcGeo.getAttribute("normal");
+        if (srcNorm) {
+            const normArr = new Float32Array(vertexCount * 3);
+            for (let i = 0; i < vertexCount; i++) {
+                normArr[i * 3] = srcNorm.getX(i);
+                normArr[i * 3 + 1] = srcNorm.getY(i);
+                normArr[i * 3 + 2] = srcNorm.getZ(i);
             }
-        });
-    }, [materials, bodyColor]);
+            geo.setAttribute("normal", new THREE.BufferAttribute(normArr, 3));
+        }
 
-    const sponsorTextTex = useMemo(() => customizations.showSponsor && customizations.sponsorText && !customizations.sponsorImage
-        ? createTextTexture(customizations.sponsorText, "bold 60px Inter", "#ffffff", 512, 128)
-        : null, [customizations.showSponsor, customizations.sponsorText, customizations.sponsorImage]);
+        // Extract UVs
+        const srcUv = srcGeo.getAttribute("uv");
+        if (srcUv) {
+            const uvArr = new Float32Array(vertexCount * 2);
+            for (let i = 0; i < vertexCount; i++) {
+                uvArr[i * 2] = srcUv.getX(i);
+                uvArr[i * 2 + 1] = srcUv.getY(i);
+            }
+            geo.setAttribute("uv", new THREE.BufferAttribute(uvArr, 2));
+        }
 
-    const teamTex = useMemo(() => customizations.teamName
-        ? createTextTexture(customizations.teamName, "900 70px Inter", "#ffffff", 512, 128)
-        : null, [customizations.teamName]);
+        // Copy index
+        if (srcGeo.index) {
+            geo.setIndex(srcGeo.index.clone());
+        }
 
-    const playerNameTex = useMemo(() => customizations.playerName
-        ? createTextTexture(customizations.playerName, "bold 50px Inter", "#ffffff", 512, 128)
-        : null, [customizations.playerName]);
+        // Create vertex colors based on zone classification
+        const colorArr = new Float32Array(vertexCount * 3);
+        const tempColor = new THREE.Color();
 
-    const playerNumTex = useMemo(() => customizations.playerNumber
-        ? createTextTexture(customizations.playerNumber, "900 150px Inter", "#ffffff", 256, 256)
-        : null, [customizations.playerNumber]);
+        // Extract normals array for zone classification
+        const srcNormAttr = geo.getAttribute("normal") as THREE.BufferAttribute;
 
-    const crestTextTex = useMemo(() => customizations.showCrest && !customizations.crestImage
-        ? createTextTexture("CREST", "bold 40px Inter", "#ffffff", 128, 128)
-        : null, [customizations.showCrest, customizations.crestImage]);
+        for (let i = 0; i < vertexCount; i++) {
+            const x = posArr[i * 3];
+            const y = posArr[i * 3 + 1];
+            const z = posArr[i * 3 + 2];
+            const nx = srcNormAttr ? srcNormAttr.getX(i) : 0;
+            const ny = srcNormAttr ? srcNormAttr.getY(i) : 0;
+            const nz = srcNormAttr ? srcNormAttr.getZ(i) : 0;
+            const zone = classifyVertex(x, y, z, nx, ny, nz);
+            const hex = zoneColorMap[zone] || frontPieceColor;
+            tempColor.set(hex);
+            colorArr[i * 3] = tempColor.r;
+            colorArr[i * 3 + 1] = tempColor.g;
+            colorArr[i * 3 + 2] = tempColor.b;
+        }
+        geo.setAttribute("color", new THREE.BufferAttribute(colorArr, 3));
 
-    const loadedCrestTex = useBase64Texture(customizations.crestImage);
-    const loadedSponsorTex = useBase64Texture(customizations.sponsorImage);
-
-    const crestFinalTex = (customizations.showCrest && loadedCrestTex) ? loadedCrestTex : crestTextTex;
-    const sponsorFinalTex = (customizations.showSponsor && loadedSponsorTex) ? loadedSponsorTex : sponsorTextTex;
-
-    const clonedGeometry = useMemo(() => {
-        const geo = mainMesh.geometry.clone();
-        geo.computeVertexNormals();
+        geo.computeBoundingBox();
+        geo.computeBoundingSphere();
         return geo;
+    }, [mainMesh, zoneColorMap, frontPieceColor]);
+
+    // Material with vertex colors enabled
+    const material = useMemo(() => {
+        if (!mainMesh) return null;
+        const mat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.8,
+            metalness: 0.1,
+        });
+        return mat;
     }, [mainMesh]);
 
-    const clonedMaterial = useMemo(() => {
-        const mat = (mainMesh.material as THREE.MeshStandardMaterial).clone();
-        mat.color.set(bodyColor);
-        mat.roughness = 0.8;
-        mat.metalness = 0.1;
-        return mat;
-    }, [mainMesh, bodyColor]);
+    // Derive secondary color for patterns (use backPiece as the secondary, or white if same)
+    const secondaryColor = useMemo(() => {
+        if (backPieceColor !== frontPieceColor) return backPieceColor;
+        if (sleevesColor !== frontPieceColor) return sleevesColor;
+        // Default contrast: darken front piece
+        const t = new THREE.Color(frontPieceColor);
+        t.multiplyScalar(0.6);
+        return "#" + t.getHexString();
+    }, [frontPieceColor, backPieceColor, sleevesColor]);
+
+    useEffect(() => {
+        if (!coloredGeometry) return;
+        const posAttr = coloredGeometry.getAttribute("position");
+        const normAttr = coloredGeometry.getAttribute("normal");
+        const colorAttr = coloredGeometry.getAttribute("color");
+        if (!posAttr || !colorAttr) return;
+
+        const tempColor = new THREE.Color();
+        const count = posAttr.count;
+
+        for (let i = 0; i < count; i++) {
+            const x = posAttr.getX(i);
+            const y = posAttr.getY(i);
+            const z = posAttr.getZ(i);
+            const nx = normAttr ? normAttr.getX(i) : 0;
+            const ny = normAttr ? normAttr.getY(i) : 0;
+            const nz = normAttr ? normAttr.getZ(i) : 0;
+            const zone = classifyVertex(x, y, z, nx, ny, nz);
+            const zoneHex = zoneColorMap[zone] || frontPieceColor;
+            const finalHex = applyPattern(pattern, zoneHex, secondaryColor, x, y, z, zone);
+            tempColor.set(finalHex);
+            colorAttr.setXYZ(i, tempColor.r, tempColor.g, tempColor.b);
+        }
+        colorAttr.needsUpdate = true;
+    }, [coloredGeometry, zoneColorMap, frontPieceColor, pattern, secondaryColor]);
 
     // Slow rotation
     useFrame((state) => {
@@ -135,113 +272,11 @@ function Model({ zoneColors, customizations }: { zoneColors: Record<string, stri
         }
     });
 
-    if (!mainMesh) return null;
+    if (!mainMesh || !coloredGeometry || !material) return null;
 
     return (
         <group ref={group} dispose={null} scale={10} position={[0, -2, 0]}>
-            <mesh ref={meshRef} geometry={clonedGeometry} material={clonedMaterial}>
-                {/*
-                    New Model Bounding Box: X is depth (0.42), Z is width (0.99), Y is height (1.0).
-                    Assuming +X is the front of the shirt. We project along the X axis.
-                    Rotation for facing +X is [0, Math.PI/2, 0].
-                    For the back (-X), rotation is [0, -Math.PI/2, 0].
-                */}
-
-                {/* ═══ ZONE-SPECIFIC COLOR DECALS ═══ */}
-
-                {/* Left Sleeve (+Z direction) */}
-                {sleevesColor !== bodyColor && (
-                    <Decal mesh={meshRef} position={[0, 0.1, 0.35]} rotation={[0, 0, 0]} scale={[0.5, 0.5, 0.7]}>
-                        <meshStandardMaterial color={sleevesColor} roughness={0.8} metalness={0.1} polygonOffset polygonOffsetFactor={-1} depthTest={true} />
-                    </Decal>
-                )}
-
-                {/* Right Sleeve (-Z direction) */}
-                {sleevesColor !== bodyColor && (
-                    <Decal mesh={meshRef} position={[0, 0.1, -0.35]} rotation={[0, Math.PI, 0]} scale={[0.5, 0.5, 0.7]}>
-                        <meshStandardMaterial color={sleevesColor} roughness={0.8} metalness={0.1} polygonOffset polygonOffsetFactor={-1} depthTest={true} />
-                    </Decal>
-                )}
-
-                {/* Shoulders (Top Front/Back Yoke) */}
-                {shouldersColor !== bodyColor && (
-                    <Decal mesh={meshRef} position={[0, 0.35, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.6, 0.5, 0.3]}>
-                        <meshStandardMaterial color={shouldersColor} roughness={0.8} metalness={0.1} polygonOffset polygonOffsetFactor={-1} depthTest={true} />
-                    </Decal>
-                )}
-
-                {/* Collar Block (Top-center) */}
-                {collarColor !== bodyColor && (
-                    <Decal mesh={meshRef} position={[0, 0.45, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.35, 0.35, 0.35]}>
-                        <meshStandardMaterial color={collarColor} roughness={0.8} metalness={0.1} polygonOffset polygonOffsetFactor={-1.5} depthTest={true} />
-                    </Decal>
-                )}
-
-                {/* Side Panels Left */}
-                {sidePanelsColor !== bodyColor && (
-                    <Decal mesh={meshRef} position={[0, -0.05, 0.28]} rotation={[0, 0, 0]} scale={[0.35, 0.7, 0.12]}>
-                        <meshStandardMaterial color={sidePanelsColor} roughness={0.8} metalness={0.1} polygonOffset polygonOffsetFactor={-1} depthTest={true} />
-                    </Decal>
-                )}
-
-                {/* Side Panels Right */}
-                {sidePanelsColor !== bodyColor && (
-                    <Decal mesh={meshRef} position={[0, -0.05, -0.28]} rotation={[0, Math.PI, 0]} scale={[0.35, 0.7, 0.12]}>
-                        <meshStandardMaterial color={sidePanelsColor} roughness={0.8} metalness={0.1} polygonOffset polygonOffsetFactor={-1} depthTest={true} />
-                    </Decal>
-                )}
-
-                {/* Cuffs Left (end of left sleeve) */}
-                {cuffsColor !== sleevesColor && (
-                    <Decal mesh={meshRef} position={[0, -0.15, 0.42]} rotation={[0, 0, 0]} scale={[0.15, 0.12, 0.15]}>
-                        <meshStandardMaterial color={cuffsColor} roughness={0.8} metalness={0.1} polygonOffset polygonOffsetFactor={-1.5} depthTest={true} />
-                    </Decal>
-                )}
-
-                {/* Cuffs Right (end of right sleeve) */}
-                {cuffsColor !== sleevesColor && (
-                    <Decal mesh={meshRef} position={[0, -0.15, -0.42]} rotation={[0, Math.PI, 0]} scale={[0.15, 0.12, 0.15]}>
-                        <meshStandardMaterial color={cuffsColor} roughness={0.8} metalness={0.1} polygonOffset polygonOffsetFactor={-1.5} depthTest={true} />
-                    </Decal>
-                )}
-
-                {/* ═══ TEXT/LOGO DECALS ═══ */}
-
-                {/* Sponsor (Front Center) */}
-                {sponsorFinalTex && (
-                    <Decal mesh={meshRef} position={[0.22, 0.05, 0]} rotation={[0, Math.PI / 2, 0]} scale={[0.4, 0.1, 0.2]}>
-                        <meshBasicMaterial map={sponsorFinalTex} transparent polygonOffset polygonOffsetFactor={-2} depthTest={true} />
-                    </Decal>
-                )}
-
-                {/* Team Name (Front Top) */}
-                {teamTex && (
-                    <Decal mesh={meshRef} position={[0.22, 0.2, 0]} rotation={[0, Math.PI / 2, 0]} scale={[0.3, 0.08, 0.2]}>
-                        <meshBasicMaterial map={teamTex} transparent polygonOffset polygonOffsetFactor={-2} depthTest={true} />
-                    </Decal>
-                )}
-
-                {/* Crest (Front Right Chest) */}
-                {crestFinalTex && (
-                    <Decal mesh={meshRef} position={[0.21, 0.2, -0.15]} rotation={[0, Math.PI / 2, 0]} scale={[0.1, 0.1, 0.2]}>
-                        <meshBasicMaterial map={crestFinalTex} transparent polygonOffset polygonOffsetFactor={-2} depthTest={true} />
-                    </Decal>
-                )}
-
-                {/* Player Number (Back Center) */}
-                {playerNumTex && (
-                    <Decal mesh={meshRef} position={[-0.22, 0.0, 0]} rotation={[0, -Math.PI / 2, 0]} scale={[0.3, 0.3, 0.2]}>
-                        <meshBasicMaterial map={playerNumTex} transparent polygonOffset polygonOffsetFactor={-2} depthTest={true} />
-                    </Decal>
-                )}
-
-                {/* Player Name (Back Shoulders) */}
-                {playerNameTex && (
-                    <Decal mesh={meshRef} position={[-0.22, 0.25, 0]} rotation={[0, -Math.PI / 2, 0]} scale={[0.3, 0.08, 0.2]}>
-                        <meshBasicMaterial map={playerNameTex} transparent polygonOffset polygonOffsetFactor={-2} depthTest={true} />
-                    </Decal>
-                )}
-            </mesh>
+            <mesh ref={meshRef} geometry={coloredGeometry} material={material} />
         </group>
     );
 }
@@ -249,6 +284,7 @@ function Model({ zoneColors, customizations }: { zoneColors: Record<string, stri
 interface JerseyPreview3DProps {
     colors: Record<string, string>;
     title: string;
+    pattern?: string;
     customizations?: {
         teamName?: string;
         playerName?: string;
@@ -261,7 +297,7 @@ interface JerseyPreview3DProps {
     };
 }
 
-export function JerseyPreview3D({ colors, title, customizations = {} }: JerseyPreview3DProps) {
+export function JerseyPreview3D({ colors, title, pattern = "solid", customizations = {} }: JerseyPreview3DProps) {
     return (
         <div className="w-full h-[500px] md:h-[600px] bg-gradient-to-br from-[#1a1c23] to-black rounded-xl overflow-hidden relative shadow-[0_0_50px_rgba(0,0,0,0.5)] border border-white/5">
             {/* Top Indicator */}
@@ -302,10 +338,9 @@ export function JerseyPreview3D({ colors, title, customizations = {} }: JerseyPr
                 <spotLight position={[10, 10, 10]} angle={0.15} penumbra={1} intensity={1} castShadow />
                 <pointLight position={[-10, -10, -10]} intensity={0.5} />
 
-                {/* Premium studio lighting */}
                 <Environment preset="city" />
 
-                <Model zoneColors={colors} customizations={customizations} />
+                <Model zoneColors={colors} pattern={pattern} />
 
                 <OrbitControls
                     enablePan={false}
@@ -315,7 +350,6 @@ export function JerseyPreview3D({ colors, title, customizations = {} }: JerseyPr
                     maxPolarAngle={Math.PI / 2 + 0.1}
                 />
 
-                {/* Soft ground shadow */}
                 <ContactShadows position={[0, -2.5, 0]} opacity={0.4} scale={15} blur={2} far={4.5} />
             </Canvas>
         </div>

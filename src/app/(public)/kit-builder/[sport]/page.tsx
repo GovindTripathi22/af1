@@ -25,7 +25,6 @@ export default function SportCustomisePage() {
     // Customization State
     const [colors, setColors] = useState<Record<string, string>>({});
     const [pattern, setPattern] = useState("solid");
-    const [collar, setCollar] = useState(sport?.collars[0] || "Crew Neck");
     const [teamName, setTeamName] = useState("");
     const [playerName, setPlayerName] = useState("");
     const [playerNumber, setPlayerNumber] = useState("");
@@ -190,23 +189,6 @@ export default function SportCustomisePage() {
                                     );
                                 })}
 
-                                <div className="h-px bg-white/10 my-6" />
-
-                                {/* Collar Selector */}
-                                <div className="mb-4">
-                                    <label className="text-xs font-bold uppercase tracking-widest text-muted mb-3 block">Collar Type</label>
-                                    <div className="flex flex-wrap gap-2">
-                                        {sport.collars.map(c => (
-                                            <button
-                                                key={c}
-                                                onClick={() => setCollar(c)}
-                                                className={`px-3 py-2 rounded text-[10px] font-bold uppercase border transition-all ${collar === c ? "bg-primary/10 border-primary text-white" : "border-white/10 text-muted hover:border-white/30"}`}
-                                            >
-                                                {c}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
 
                             </div>
                         ) : (
@@ -338,6 +320,7 @@ export default function SportCustomisePage() {
                         <JerseyPreview3D
                             colors={colors}
                             title={sport.name}
+                            pattern={pattern}
                             customizations={{
                                 teamName,
                                 playerName,

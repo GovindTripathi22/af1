@@ -38,9 +38,14 @@ export function JerseyPreview({
     const [view, setView] = useState<"front" | "back">("front");
     const isBack = view === "back";
 
-    // Defaults
+    // Colors resolution handling both old and new mapping
     const defaultColor = "#ffffff";
-    const getZoneColor = (zone: string) => colors[zone] || defaultColor;
+    const bodyColor = colors.frontPiece || colors.body || defaultColor;
+    const sleevesColor = colors.sleeves || bodyColor;
+    const shouldersColor = colors.shoulders || bodyColor;
+    const sidePanelsColor = colors.sidePanels || bodyColor;
+    const collarColor = colors.collar || bodyColor;
+    const cuffsColor = colors.knittedTube || colors.cuffs || sleevesColor;
 
     // Sleeve Logic
     const isLong = sleeveStyle === "long";
@@ -131,8 +136,8 @@ export function JerseyPreview({
 
     const patternDef = (): ReactNode => {
         // ... (Keep existing pattern defs)
-        const primaryColor = getZoneColor("body");
-        const secondaryColor = getZoneColor("shoulders");
+        const primaryColor = bodyColor;
+        const secondaryColor = shouldersColor;
 
         const pDef = (id: string) => {
             switch (pattern) {
@@ -192,7 +197,7 @@ export function JerseyPreview({
         return pDef(patternId);
     };
 
-    const fillBody = pattern === "solid" ? getZoneColor("body") : `url(#${patternId})`;
+    const fillBody = pattern === "solid" ? bodyColor : `url(#${patternId})`;
 
     // Texture function
     const textureDef = (): ReactNode => {
@@ -226,23 +231,23 @@ export function JerseyPreview({
                 <g mask={baseImage ? `url(#${maskId})` : "none"}>
                     <g style={{ mixBlendMode: 'normal' }}>
                         {/* Zones */}
-                        <path d={sleeveLeftPath} fill={getZoneColor("sleeves")} />
-                        <path d={sleeveRightPath} fill={getZoneColor("sleeves")} />
-                        <path d={sidePanelLeftPath} fill={getZoneColor("sidePanels")} />
-                        <path d={sidePanelRightPath} fill={getZoneColor("sidePanels")} />
+                        <path d={sleeveLeftPath} fill={sleevesColor} />
+                        <path d={sleeveRightPath} fill={sleevesColor} />
+                        <path d={sidePanelLeftPath} fill={sidePanelsColor} />
+                        <path d={sidePanelRightPath} fill={sidePanelsColor} />
                         <path d={bodyPath} fill={fillBody} />
-                        <path d={shouldersPath} fill={getZoneColor("shoulders")} />
-                        <path d={cuffLeftPath} fill={getZoneColor("cuffs")} />
-                        <path d={cuffRightPath} fill={getZoneColor("cuffs")} />
+                        <path d={shouldersPath} fill={shouldersColor} />
+                        <path d={cuffLeftPath} fill={cuffsColor} />
+                        <path d={cuffRightPath} fill={cuffsColor} />
                     </g>
                 </g>
 
                 {/* Collar isn't masked to ensure it stays crisp, though it could be */}
                 <g>
                     {isBack ? (
-                        <path d="M 80 0 Q 150 15 220 0" fill="none" stroke={getZoneColor("collar")} strokeWidth="6" strokeLinecap="round" />
+                        <path d="M 80 0 Q 150 15 220 0" fill="none" stroke={collarColor} strokeWidth="6" strokeLinecap="round" />
                     ) : (
-                        <path d="M 150 50 L 110 0 L 190 0 L 150 50" fill={getZoneColor("collar")} />
+                        <path d="M 150 50 L 110 0 L 190 0 L 150 50" fill={collarColor} />
                     )}
                 </g>
 

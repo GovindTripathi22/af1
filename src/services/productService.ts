@@ -4,6 +4,7 @@ import type { Product } from '@/types';
 export const productService = {
     async getProducts(): Promise<Product[]> {
         const supabase = await createClient();
+        if (!supabase) return [];
         const { data, error } = await supabase
             .from('products')
             .select('*')
@@ -20,6 +21,7 @@ export const productService = {
 
     async getProductBySlug(slug: string): Promise<Product | null> {
         const supabase = await createClient();
+        if (!supabase) return null;
         const { data, error } = await supabase
             .from('products')
             .select('*')
@@ -36,6 +38,7 @@ export const productService = {
 
     async getProductById(id: string): Promise<Product | null> {
         const supabase = await createClient();
+        if (!supabase) return null;
         const { data, error } = await supabase
             .from('products')
             .select('*')
@@ -52,6 +55,7 @@ export const productService = {
 
     async getAllProductsAdmin(): Promise<Product[]> {
         const supabase = await createClient(); // Need to ensure admin row-level security or use service key if needed, assuming user is authed as admin
+        if (!supabase) return [];
         const { data, error } = await supabase
             .from('products')
             .select('*')

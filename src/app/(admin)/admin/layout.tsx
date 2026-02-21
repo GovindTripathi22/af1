@@ -12,9 +12,11 @@ export default async function AdminLayout({
 }) {
     const supabase = await createClient()
 
-    const {
-        data: { user },
-    } = await supabase.auth.getUser()
+    let user = null;
+    if (supabase) {
+        const { data } = await supabase.auth.getUser()
+        user = data?.user || null;
+    }
 
     // Temporarily disabled for testing
     // if (!user) {
