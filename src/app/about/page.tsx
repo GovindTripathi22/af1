@@ -116,30 +116,73 @@ export default function AboutPage() {
                 </motion.div>
             </section>
 
-            {/* More Than Sportswear */}
-            <section className="px-4 md:px-8 pb-24">
-                <motion.div
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={{ once: true, amount: 0.3 }}
-                    className="max-w-3xl mx-auto text-center"
-                >
-                    <motion.div variants={fadeUp} custom={0}>
-                        <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary mb-4 block">Identity & Belonging</span>
-                        <h2 className="text-3xl md:text-4xl font-display font-black text-white uppercase leading-tight mb-6">
-                            More Than Just Sportswear
-                        </h2>
-                        <p className="text-muted leading-relaxed mb-4 max-w-2xl mx-auto">
-                            We&apos;re proud to support Irish language communities and promote inclusion through designs that celebrate identity, confidence and belonging.
-                        </p>
-                        <p className="text-white/90 font-medium text-lg mb-2">
-                            Because what children wear should reflect who they are.
-                        </p>
-                        <p className="text-primary font-bold text-lg">
-                            And every child deserves to feel proud — on and off the pitch.
-                        </p>
+            {/* Meet the Founders */}
+            <section className="px-4 md:px-8 pb-32">
+                <div className="max-w-[1400px] mx-auto">
+                    <motion.div
+                        initial="hidden"
+                        whileInView="visible"
+                        viewport={{ once: true, amount: 0.2 }}
+                        className="grid lg:grid-cols-2 gap-16 items-center"
+                    >
+                        {/* Image Side */}
+                        <motion.div 
+                            variants={fadeUp} 
+                            custom={0}
+                            className="relative"
+                        >
+                            <div className="relative aspect-[4/5] rounded-3xl overflow-hidden border border-white/10 shadow-2xl group">
+                                <img 
+                                    src="/assets/alan-mollie.jpg" 
+                                    alt="Alan and Mollie - Founders of AF GEAR" 
+                                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                />
+                                {/* Glass Overlay with Attribution */}
+                                <div className="absolute bottom-6 left-6 right-6 p-6 bg-black/40 backdrop-blur-md border border-white/10 rounded-2xl">
+                                    <p className="text-white font-display font-black text-xl uppercase tracking-wider">Alan & Mollie</p>
+                                    <p className="text-primary text-xs font-bold uppercase tracking-[0.2em] mt-1">Founders of AF GEAR</p>
+                                </div>
+                            </div>
+                            {/* Decorative element */}
+                            <div className="absolute -top-6 -right-6 w-32 h-32 bg-primary/20 blur-[60px] rounded-full pointer-events-none" />
+                            <div className="absolute -bottom-10 -left-10 w-48 h-48 bg-primary/10 blur-[80px] rounded-full pointer-events-none" />
+                        </motion.div>
+
+                        {/* Content Side */}
+                        <motion.div 
+                            variants={fadeUp} 
+                            custom={1}
+                            className="flex flex-col"
+                        >
+                            <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary mb-6 block px-4 py-1.5 bg-primary/10 border border-primary/20 rounded-full w-fit">
+                                Meet the Founders
+                            </span>
+                            <h2 className="text-4xl md:text-5xl lg:text-6xl font-display font-black text-white uppercase leading-[0.9] mb-8">
+                                A <span className="text-primary">Personal</span> Mission
+                            </h2>
+                            
+                            <div className="space-y-6 text-lg text-muted leading-relaxed">
+                                <p>
+                                    Hi, my name is Alan, owner of AF GEAR along with my daughter Mollie. I setup this business to help the normal Irish family to be able to afford sportswear.
+                                </p>
+                                <p>
+                                    Crazy markups have put families under added pressure to kit their kids out in their favourite gear and I think it&apos;s very unfair. My aim is to keep prices low while still offering top quality sportswear that is both comfortable and durable.
+                                </p>
+                                <p>
+                                    My daughter Mollie has shown a keen interest in the business and has helped design various products which are attractive to the younger generation.
+                                </p>
+                                <p className="text-white font-medium italic">
+                                    &ldquo;Thanks for visiting our website and helping us grow our little business even more.&rdquo;
+                                </p>
+                            </div>
+
+                            <div className="mt-12 flex flex-col gap-2">
+                                <p className="text-primary font-display font-black text-2xl uppercase tracking-tighter">Alan & Mollie</p>
+                                <p className="text-[10px] text-muted uppercase tracking-[0.3em]">AF GEAR Family</p>
+                            </div>
+                        </motion.div>
                     </motion.div>
-                </motion.div>
+                </div>
             </section>
 
             {/* Our Promise */}
