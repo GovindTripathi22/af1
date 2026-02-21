@@ -2,7 +2,7 @@
 
 import { ProductCard } from "./ProductCard";
 import { CollectionHeader } from "./Collections/CollectionHeader";
-import { motion } from "framer-motion";
+import { motion, LayoutGroup } from "framer-motion";
 import { useState } from "react";
 import { ChevronRight, ArrowRight } from "lucide-react";
 import { ProductModal } from "./ProductModal";
@@ -65,7 +65,7 @@ export function ProductGrid({ filter, products = [] }: ProductGridProps) {
         : Object.entries(collections).filter(([key]) => key === filter)) as [string, Collection][];
 
     return (
-        <>
+        <LayoutGroup>
             <div className="w-full max-w-[1920px] mx-auto pb-32 overflow-hidden">
                 {collectionsToShow.map(([key, collection]: [string, Collection]) => (
                     <section key={key} id={key.toLowerCase()} className="mb-24 relative scroll-mt-32">
@@ -169,6 +169,6 @@ export function ProductGrid({ filter, products = [] }: ProductGridProps) {
                 isOpen={!!selectedProduct}
                 onClose={() => setSelectedProduct(null)}
             />
-        </>
+        </LayoutGroup>
     );
 }

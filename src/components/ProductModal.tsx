@@ -4,6 +4,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Minus, Plus, ShoppingBag, CreditCard } from "lucide-react";
 import { useState } from "react";
 import { useCart } from "@/contexts/CartContext";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
 interface Product {
     id: number;
@@ -18,6 +20,36 @@ interface ProductModalProps {
     isOpen: boolean;
     onClose: () => void;
 }
+
+// Reduced motion check
+const prefersReducedMotion =
+    typeof window !== "undefined"
+        ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        : false;
+
+const FLIP_TRANSITION = prefersReducedMotion
+    ? { duration: 0 }
+    : { duration: 0.35, ease: [0.4, 0.0, 0.2, 1] as const };
+
+const staggerContainer = {
+    hidden: { opacity: 0 },
+    show: {
+        opacity: 1,
+        transition: {
+            delayChildren: prefersReducedMotion ? 0 : 0.15,
+            staggerChildren: prefersReducedMotion ? 0 : 0.06,
+        },
+    },
+};
+
+const staggerItem = {
+    hidden: { opacity: 0, y: 12 },
+    show: {
+        opacity: 1,
+        y: 0,
+        transition: { duration: 0.3, ease: [0.0, 0.0, 0.2, 1] as const },
+    },
+};
 
 export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
     const [size, setSize] = useState("M");
@@ -49,7 +81,7 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
     };
 
     return (
-        <AnimatePresence>
+        <AnimatePresence mode="wait">
             {isOpen && (
                 <>
                     {/* Backdrop */}
@@ -57,64 +89,84 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2 }}
                         onClick={onClose}
                         className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100]"
                     />
 
                     {/* Modal */}
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2 }}
                         className="fixed inset-0 z-[101] flex items-center justify-center p-4"
                     >
                         <div className="bg-background-card border border-white/10 w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg shadow-2xl flex flex-col md:flex-row relative">
                             {/* Close Button */}
                             <button
                                 onClick={onClose}
-                                className="absolute top-4 right-4 text-white/50 hover:text-white z-10"
+                                className="absolute top-4 right-4 text-white/50 hover:text-white z-20 bg-black/40 hover:bg-black/60 rounded-full p-2 backdrop-blur-sm transition-all"
                             >
-                                <X className="w-6 h-6" />
+                                <X className="w-5 h-5" />
                             </button>
 
-                            {/* Image Section */}
-                            <div className="w-full md:w-1/2 bg-background-elevated aspect-square md:aspect-auto relative">
-                                {product.image ? (
-                                    <img
-                                        src={product.image}
-                                        alt={product.title}
-                                        className="w-full h-full object-cover"
-                                    />
-                                ) : (
-                                    <div className="w-full h-full flex items-center justify-center">
-                                        <span className="text-muted">No Image</span>
-                                    </div>
-                                )}
+                            {/* Image Section — FLIP target */}
+                            <div className="w-full md:w-1/2 bg-background-elevated aspect-square md:aspect-auto relative overflow-hidden">
+                                <motion.div
+                                    layoutId={`product-image-${product.id}`}
+                                    transition={{ layout: FLIP_TRANSITION }}
+                                    className="w-full h-full"
+                                >
+                                    {product.image ? (
+                                        <img
+                                            src={product.image}
+                                            alt={product.title}
+                                            className="w-full h-full object-cover"
+                                        />
+                                    ) : (
+                                        <div className="w-full h-full flex items-center justify-center">
+                                            <span className="text-muted">No Image</span>
+                                        </div>
+                                    )}
+                                </motion.div>
                             </div>
 
-                            {/* Details Section */}
-                            <div className="w-full md:w-1/2 p-8 md:p-12 flex flex-col">
-                                <span className="text-sm font-bold tracking-widest text-primary uppercase mb-2">
+                            {/* Details Section — stagger-fade in */}
+                            <motion.div
+                                variants={staggerContainer}
+                                initial="hidden"
+                                animate="show"
+                                className="w-full md:w-1/2 p-8 md:p-12 flex flex-col"
+                            >
+                                <motion.span variants={staggerItem} className="text-sm font-bold tracking-widest text-primary uppercase mb-2">
                                     {product.category}
-                                </span>
-                                <h2 className="text-3xl font-display font-black text-white uppercase leading-none mb-4">
-                                    {product.title}
-                                </h2>
-                                <p className="text-2xl font-bold text-price mb-6">
-                                    {product.price}
-                                </p>
+                                </motion.span>
 
-                                <p className="text-muted leading-relaxed mb-8">
+                                {/* Title — FLIP target */}
+                                <motion.div
+                                    layoutId={`product-title-${product.id}`}
+                                    transition={{ layout: FLIP_TRANSITION }}
+                                >
+                                    <h2 className="text-3xl font-display font-black text-white uppercase leading-none mb-4">
+                                        {product.title}
+                                    </h2>
+                                </motion.div>
+
+                                <motion.p variants={staggerItem} className="text-2xl font-bold text-price mb-6">
+                                    {product.price}
+                                </motion.p>
+
+                                <motion.p variants={staggerItem} className="text-muted leading-relaxed mb-8">
                                     Premium performance fabric designed for elite athletes.
                                     Breathable, durable, and built to handle the intensity of the game.
-                                </p>
+                                </motion.p>
 
                                 {/* Size Selector */}
-                                <div className="mb-8">
+                                <motion.div variants={staggerItem} className="mb-8">
                                     <h3 className="text-xs font-bold uppercase tracking-widest text-white mb-3">
                                         Select Size
                                     </h3>
-                                    {/* Size Type Toggle */}
                                     <div className="flex gap-2 mb-3">
                                         {["Kids", "Adults"].map((tab) => (
                                             <button
@@ -144,10 +196,10 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
                                             </button>
                                         ))}
                                     </div>
-                                </div>
+                                </motion.div>
 
                                 {/* Actions */}
-                                <div className="mt-auto space-y-4">
+                                <motion.div variants={staggerItem} className="mt-auto space-y-3">
                                     {/* Quantity & Add */}
                                     <div className="flex gap-4">
                                         <div className="flex items-center border border-white/20 rounded-sm">
@@ -183,8 +235,17 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
                                         <CreditCard className="w-4 h-4" />
                                         Buy it Now
                                     </button>
-                                </div>
-                            </div>
+
+                                    {/* View Full Details */}
+                                    <Link
+                                        href={`/product/${product.id}`}
+                                        className="w-full flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-muted hover:text-primary transition-colors py-2"
+                                    >
+                                        View Full Details
+                                        <ArrowRight className="w-3.5 h-3.5" />
+                                    </Link>
+                                </motion.div>
+                            </motion.div>
                         </div>
                     </motion.div>
                 </>

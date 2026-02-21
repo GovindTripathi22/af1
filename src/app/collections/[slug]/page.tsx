@@ -1,12 +1,11 @@
 "use client";
 
 import { use } from "react";
-import { motion } from "framer-motion";
+import { motion, LayoutGroup } from "framer-motion";
 import { COLLECTIONS } from "@/lib/products";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductModal } from "@/components/ProductModal";
-import { Footer } from "@/components/Footer";
-import { Dock } from "@/components/Dock";
+
 import { ArrowLeft, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -60,7 +59,7 @@ export default function CollectionPage({
     }
 
     return (
-        <>
+        <LayoutGroup>
             <main className="min-h-screen bg-background selection:bg-primary selection:text-black">
                 {/* Hero */}
                 <section className="relative pt-36 pb-16 px-4 md:px-8 overflow-hidden">
@@ -124,7 +123,6 @@ export default function CollectionPage({
                                     initial={{ opacity: 0, y: 20 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ delay: 0.05 * i, duration: 0.4 }}
-                                    onClick={() => setSelectedProduct(product)}
                                     className="cursor-pointer"
                                 >
                                     <ProductCard
@@ -142,8 +140,7 @@ export default function CollectionPage({
                     </div>
                 </section>
 
-                <Footer />
-                <Dock />
+
             </main>
 
             <ProductModal
@@ -151,6 +148,6 @@ export default function CollectionPage({
                 isOpen={!!selectedProduct}
                 onClose={() => setSelectedProduct(null)}
             />
-        </>
+        </LayoutGroup>
     );
 }

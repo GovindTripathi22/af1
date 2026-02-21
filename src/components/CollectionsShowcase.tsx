@@ -83,7 +83,7 @@ export function CollectionsShowcase() {
     ];
 
     return (
-        <section className="py-16 md:py-24 px-4 md:px-8 bg-background-elevated">
+        <section id="lookbook" className="py-16 md:py-24 px-4 md:px-8 bg-background-elevated scroll-mt-32">
             <div className="max-w-[1600px] mx-auto">
                 {/* Section Header */}
                 <motion.div
