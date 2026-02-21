@@ -15,6 +15,7 @@ interface ProductProps {
     onQuickAdd?: () => void;
     status?: string;
     sizeChart?: string;
+    isHero?: boolean;
 }
 
 const categoryColors: Record<string, { bg: string; text: string }> = {
@@ -25,7 +26,7 @@ const categoryColors: Record<string, { bg: string; text: string }> = {
     Gaeilge: { bg: "bg-badge-gaeilge", text: "text-white" },
 };
 
-export function ProductCard({ id, title, price, image, category, imageStyle, onQuickAdd, status = "live", sizeChart }: ProductProps) {
+export function ProductCard({ id, title, price, image, category, imageStyle, onQuickAdd, status = "live", sizeChart, isHero = false }: ProductProps) {
     const isComingSoon = status === "coming_soon";
     const [showSizeChart, setShowSizeChart] = useState(false);
     const hoverTimer = useRef<NodeJS.Timeout | null>(null);
@@ -57,7 +58,7 @@ export function ProductCard({ id, title, price, image, category, imageStyle, onQ
             onMouseLeave={handleMouseLeave}
         >
             {/* Image Container */}
-            <div className="relative aspect-[3/4] overflow-hidden bg-background-elevated rounded-lg">
+            <div className={`relative ${isHero ? "aspect-[4/5] lg:aspect-square" : "aspect-[3/4]"} overflow-hidden bg-background-elevated rounded-lg`}>
                 {/* Category Badge */}
                 <div className="absolute top-3 left-3 z-20 flex flex-col gap-2">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-white/90 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full w-fit">
