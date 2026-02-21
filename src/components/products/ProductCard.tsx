@@ -18,6 +18,7 @@ interface ProductProps {
     status?: string;
     sizeChart?: string;
     isHero?: boolean;
+    isKids?: boolean;
 }
 
 const categoryColors: Record<string, { bg: string; text: string }> = {
@@ -28,7 +29,7 @@ const categoryColors: Record<string, { bg: string; text: string }> = {
     Gaeilge: { bg: "bg-badge-gaeilge", text: "text-white" },
 };
 
-export function ProductCard({ id, title, price, image, category, imageStyle, onQuickAdd, status = "live", sizeChart, isHero = false }: ProductProps) {
+export function ProductCard({ id, title, price, image, category, imageStyle, onQuickAdd, status = "live", sizeChart, isHero = false, isKids }: ProductProps) {
     const isComingSoon = status === "coming_soon";
     const [showSizeChart, setShowSizeChart] = useState(false);
     const hoverTimer = useRef<NodeJS.Timeout | null>(null);
@@ -47,7 +48,7 @@ export function ProductCard({ id, title, price, image, category, imageStyle, onQ
 
     const productHref = isComingSoon
         ? `/contact?subject=interest&product=${encodeURIComponent(title)}`
-        : `/product/${id}`;
+        : `/products/${id}${isKids ? "?type=kids" : ""}`;
 
     return (
         <motion.div

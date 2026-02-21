@@ -25,12 +25,7 @@ export const metadata: Metadata = {
   description: "Premium teamwear for clubs, schools, and squads. Made to last, made to be affordable.",
 };
 
-import { ClerkProvider } from '@clerk/nextjs'
-
-// Check if Clerk key exists to prevent crash
-const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
-
-function BaseLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -54,19 +49,4 @@ function BaseLayout({
       </body>
     </html>
   );
-}
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  if (clerkKey) {
-    return (
-      <ClerkProvider publishableKey={clerkKey}>
-        <BaseLayout>{children}</BaseLayout>
-      </ClerkProvider>
-    );
-  }
-  return <BaseLayout>{children}</BaseLayout>;
 }

@@ -204,9 +204,10 @@ export default function ProductForm({ product }: { product?: any }) {
                             <label htmlFor="product_status" className="block text-sm font-medium text-gray-700 mb-1">Product Status</label>
                             <select id="product_status" name="product_status" defaultValue={product?.product_status || 'available'}
                                 className="block w-full rounded-lg border border-gray-300 py-2 px-3 text-gray-900 shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                                <option value="available">Available</option>
-                                <option value="unavailable">Unavailable</option>
-                                <option value="booking_only">Booking Only</option>
+                                <option value="available">🟢 Available for Purchase</option>
+                                <option value="coming_soon">⏳ Coming Soon</option>
+                                <option value="unavailable">🔴 Unavailable</option>
+                                <option value="booking_only">🟠 Booking Only</option>
                             </select>
                         </div>
                     </div>
